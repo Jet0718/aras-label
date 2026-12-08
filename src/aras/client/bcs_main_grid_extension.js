@@ -621,11 +621,21 @@
       activePopover = popover;
       loadAvailableTags();
 
-      // 解析輸入框現有內容以勾選標籤
+      // 解析輸入框現有內容以勾選標籤，並同步還原 AND / OR 模式按鈕狀態
       selectedKeys.clear();
       const currentText = (targetInput.value || "").trim();
       if (currentText) {
-        const parts = currentText.split(/[,;|，；\s]+/).map((p = "") => p.trim()).filter(Boolean);
+        if (currentText.includes("|") || currentText.includes("｜")) {
+          matchMode = "OR";
+        } else if (currentText.includes(",") || currentText.includes("，") || currentText.includes(";") || currentText.includes("；")) {
+          matchMode = "AND";
+        }
+        for (let b = 0; b < modeBtns.length; b++) {
+          const btnMode = modeBtns[b].getAttribute("data-mode") || "AND";
+          modeBtns[b].classList.toggle("is-active", btnMode === matchMode);
+        }
+
+        const parts = currentText.split(/[,;|｜，；\s]+/).map((p = "") => p.trim()).filter(Boolean);
         for (let i = 0; i < availableTags.length; i++) {
           const t = availableTags[i];
           if (parts.some((p = "") => p.toLowerCase() === (t.label || "").toLowerCase() || p.toLowerCase() === (t.name || "").toLowerCase())) {

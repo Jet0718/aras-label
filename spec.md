@@ -601,7 +601,7 @@ function attachLabelSearchPopover(targetDocument: Document): void {
     </and>
   </Item>
   ```
-- **多標籤輸入範例 (AND 關係)**：
+- **多標籤輸入範例 (AND 關係，逗號/分號分隔)**：
   ```xml
   <Item type="Part" action="get">
     <labels condition="like">*緊急處理,VIP重點*</labels>
@@ -611,14 +611,40 @@ function attachLabelSearchPopover(targetDocument: Document): void {
   ```xml
   <Item type="Part" action="get">
     <and>
-      <labels condition="like">%"name":"urgent"%</labels>
-      <labels condition="like">%"name":"vip"%</labels>
+      <labels condition="like">%"urgent"%</labels>
+      <labels condition="like">%"vip"%</labels>
     </and>
   </Item>
+  ```
+- **多標籤輸入範例 (OR 關係，直線 `|` 分隔或 Aras Simple Search 原生拆解為 `<or>`)**：
+  - 情境 A（頂層屬性含 `|`）：
+    ```xml
+    <Item type="Part" action="get">
+      <labels condition="like">緊急處理 | VIP重點</labels>
+    </Item>
+    ```
+  - 情境 B（Aras Simple Search 原生先將 `|` 拆解為 `<or>`）：
+    ```xml
+    <Item type="Part" action="get">
+      <or>
+        <labels condition="like">緊急處理</labels>
+        <labels condition="like">VIP重點</labels>
+      </or>
+    </Item>
+    ```
+  上述兩種情境皆自動轉譯為：
+  ```xml
+  <Item type="Part" action="get">
+    <or>
+      <labels condition="like">%"urgent"%</labels>
+      <labels condition="like">%"vip"%</labels>
+    </or>
+  </Item>
+  ```
 - **全語系雙重快取標籤目錄解析演算法 (Multilingual Tag Catalog Match)**：
   - **語系中立全域加載**：查詢目錄時加入 `language="*"` 屬性，並遍歷 XML 子節點 `<label xml:lang="...">`，將所有語系文字（繁中、簡中、英文）均映射至對應的唯一標籤 Key（如 `vip`），避免因客戶端使用英文介面登入而比對失效。
   - **雙重安全查詢 (Dual-Query Fallback)**：先嘗試以 `bcs_label_tags` 直接查詢；若因權限或關聯約束查無結果，立即自動切換至父表 `bcs_label ("Part_Labels")` 進行 Relationship 關聯補查。
-  - **精確代碼匹配防漏**：解析出鍵值後，一律轉譯為針對 JSON 結構之唯一代碼模糊匹配（`labels LIKE '%"name":"<key>"%'`），杜絕多重 `<or>` 結構引發 SQL Server 條件解析錯誤或空查詢誤傳。
+  - **頂層與巢狀節點全相容轉譯**：若頂層 `<labels>` 存在，偵測是否含 `|` 決定產生 `<or>` 或 `<and>` 區塊；若頂層 `<labels>` 為空（例如 Aras Simple Search 已原生將 `A | B` 拆成 `<or><labels>A</labels><labels>B</labels></or>`），則透過 XPath `.//labels` 逐一就地改寫各 `<labels>` 節點為 `condition="like"` 與 `%"<key>"%` 模糊匹配。
 
 - **Aras Innovator Method Wrapper 機制**：
   Aras Innovator 伺服器在編譯 C# Method 時，會將 Method 編輯器中的程式碼自動封裝於 `ItemMethod.methodCode()` 內部執行。

@@ -189,7 +189,8 @@
         selectedLabels.push(found ? found.getDisplayLabel(this.currentLanguage) : key);
       });
 
-      this.inputEl.value = selectedLabels.join(", ");
+      const separator = this.matchMode === "OR" ? " | " : ", ";
+      this.inputEl.value = selectedLabels.join(separator);
     }
 
     /**
@@ -212,6 +213,8 @@
     parseInputAndSearch() {
       const raw = this.inputEl.value.trim();
       const terms = SearchCriteriaTranslator.parseTerms(raw);
+      this.matchMode = SearchCriteriaTranslator.detectMode(raw);
+      this.modeBtns.forEach((b) => b.classList.toggle("is-active", b.dataset.mode === this.matchMode));
 
       this.selectedTagKeys.clear();
       terms.forEach((term) => {

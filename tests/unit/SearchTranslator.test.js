@@ -98,4 +98,43 @@ describe("SearchCriteriaTranslator Tests", () => {
     assert.strictEqual(SearchCriteriaTranslator.matchesRecord(am7Json, searchTerms), false, "AM-7 不應命中 VIP重點");
     assert.strictEqual(SearchCriteriaTranslator.matchesRecord(am3Json, searchTerms), true, "AM-3 必須正確命中 VIP重點");
   });
+
+  it("OR 模式：應能正確解析 '緊急處理 | VIP重點' 並偵測為 OR 模式與產生 <or> AML", () => {
+    const rawOr = "緊急處理 | VIP重點";
+    assert.strictEqual(SearchCriteriaTranslator.detectMode(rawOr), "OR");
+    assert.strictEqual(SearchCriteriaTranslator.detectMode("緊急處理, VIP重點"), "AND");
+    assert.deepStrictEqual(SearchCriteriaTranslator.parseTerms(rawOr), ["緊急處理", "VIP重點"]);
+
+    const aml = SearchCriteriaTranslator.buildAML("labels", ["urgent", "vip"], "OR");
+    assert.match(aml, /<or>/);
+    assert.match(aml, /<labels condition="like">%"name":"urgent"%<\/labels>/);
+    assert.match(aml, /<labels condition="like">%"name":"vip"%<\/labels>/);
+    assert.match(aml, /<\/or>/);
+  });
+
+  it("matchesRecord (OR 模式)：搜尋 '緊急處理 | VIP重點' 時 AM-1、AM-3、AM-7 皆應命中，BB-9090 不應命中", () => {
+    const am1Json = JSON.stringify([
+      { name: "urgent", label: "緊急處理", color: "#EF4444" },
+      { name: "design", label: "設計審查", color: "#3B82F6" }
+    ]);
+    const am3Json = JSON.stringify([
+      { name: "vip", label: "VIP重點", color: "#8B5CF6" },
+      { name: "design", label: "設計審查", color: "#3B82F6" }
+    ]);
+    const am7Json = JSON.stringify([
+      { name: "urgent", label: "緊急處理", color: "#EF4444" }
+    ]);
+    const bb9090Json = JSON.stringify([
+      { name: "obsolete", label: "停產廢止", color: "#64748B" }
+    ]);
+
+    const rawOr = "緊急處理 | VIP重點";
+    const terms = SearchCriteriaTranslator.parseTerms(rawOr);
+    const mode = SearchCriteriaTranslator.detectMode(rawOr);
+
+    assert.strictEqual(SearchCriteriaTranslator.matchesRecord(am1Json, terms, mode), true, "AM-1 應命中");
+    assert.strictEqual(SearchCriteriaTranslator.matchesRecord(am3Json, terms, mode), true, "AM-3 應命中");
+    assert.strictEqual(SearchCriteriaTranslator.matchesRecord(am7Json, terms, mode), true, "AM-7 應命中");
+    assert.strictEqual(SearchCriteriaTranslator.matchesRecord(bb9090Json, terms, mode), false, "BB-9090 不應命中");
+  });
 });

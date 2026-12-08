@@ -177,7 +177,7 @@
    - 進入 **Administration > Methods**，搜尋或新增 Method：
      - **Name**: `bcs_label_search_handler`
      - **Method Type**: `C#`
-     - **Code**: 複製 `src/aras/server/bcs_label_search_handler.cs` 的最新程式碼並儲存（具備全語系標籤目錄讀取、雙重安全補查與代碼精準模糊匹配）。
+     - **Code**: 複製 `src/aras/server/bcs_label_search_handler.cs` 的最新程式碼並儲存（具備全語系標籤目錄讀取、雙重安全補查、AND `,` / OR `|` 邏輯自動判斷，以及相容 Aras Simple Search 原生 `<or>`/`<and>` 巢狀節點就地轉譯）。
 2. **在目標 ItemType 掛載 Server Event**：
    - 開啟目標 ItemType（如 `Part`）。
    - 切換至 **Server Events** 頁籤，確認或新增事件關聯：

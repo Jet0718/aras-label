@@ -14,7 +14,7 @@
   class SearchCriteriaTranslator {
     /**
      * 解析使用者輸入之多標籤搜尋文字為獨立關鍵字清單
-     * @param {string} rawInput - 原始字串 (如 "*緊急處理, VIP重點*" 或 "urgent;vip")
+     * @param {string} rawInput - 原始字串 (如 "*緊急處理, VIP重點*"、"緊急處理 | VIP重點" 或 "urgent;vip")
      * @returns {Array<string>} 清理後之關鍵字陣列
      */
     static parseTerms(rawInput) {
@@ -24,8 +24,8 @@
       const clean = rawInput.trim().replace(/^[*%]+|[*%]+$/g, "");
       if (!clean) return [];
 
-      // 依逗號、分號或全形逗號分開
-      const splitted = clean.split(/[,;，；]/);
+      // 依逗號、分號、全形逗號或直線 (OR) 分開
+      const splitted = clean.split(/[,;，；|｜]/);
       const results = [];
 
       splitted.forEach((part) => {
@@ -36,6 +36,16 @@
       });
 
       return results;
+    }
+
+    /**
+     * 偵測搜尋字串所代表的邏輯運算模式 ("OR" 或 "AND")
+     * @param {string} rawInput - 原始搜尋條件字串
+     * @returns {string} "OR" (含 | 或 ｜) 或 "AND" (預設)
+     */
+    static detectMode(rawInput) {
+      if (!rawInput || typeof rawInput !== "string") return "AND";
+      return /[|｜]/.test(rawInput) ? "OR" : "AND";
     }
 
     /**
